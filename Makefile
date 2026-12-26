@@ -1,45 +1,59 @@
-CXX      := g++
-CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -Iinclude
+CXX            := g++
+CXXFLAGS       := -std=c++20 -O2 -Wall -Wextra -MMD -MP -Iinclude -Ithird_party/imgui
+IMGUI_CXXFLAGS := -std=c++20 -O2 -Ithird_party/imgui
+LDFLAGS        := -ld3d11 -ldxgi -ld3dcompiler -lgdi32 -ldwmapi
 
-SRCS     := src/main.cpp src/MenuUI.cpp src/Tests.cpp src/Benchmarks.cpp
-OBJS     := $(SRCS:.cpp=.o)
+TARGET := lab2.exe
 
-ifeq ($(OS),Windows_NT)
-    TARGET := lab2.exe
-    RUN_CMD := .\$(TARGET)
-    RM_CMD := del /Q /F
-else
-    TARGET := lab2
-    RUN_CMD := ./$(TARGET)
-    RM_CMD := rm -f
-endif
+APP_SRCS := \
+	src/main.cpp \
+	src/MenuUI.cpp \
+	src/GuiApp.cpp \
+	src/Tests.cpp \
+	src/Benchmarks.cpp
 
-.PHONY: all run test bench plot clean
+IMGUI_SRCS := \
+	third_party/imgui/imgui.cpp \
+	third_party/imgui/imgui_draw.cpp \
+	third_party/imgui/imgui_tables.cpp \
+	third_party/imgui/imgui_widgets.cpp \
+	third_party/imgui/imgui_impl_win32.cpp \
+	third_party/imgui/imgui_impl_dx11.cpp
+
+APP_OBJS   := $(APP_SRCS:.cpp=.o)
+IMGUI_OBJS := $(IMGUI_SRCS:.cpp=.o)
+OBJS       := $(APP_OBJS) $(IMGUI_OBJS)
+DEPS       := $(APP_OBJS:.o=.d)
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^
+	$(CXX) $(OBJS) -o $(TARGET) $(LDFLAGS)
 
-%.o: %.cpp
+src/%.o: src/%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+third_party/imgui/%.o: third_party/imgui/%.cpp
+	$(CXX) $(IMGUI_CXXFLAGS) -c $< -o $@
+
+-include $(DEPS)
+
 run: $(TARGET)
-	$(RUN_CMD)
+	"./$(TARGET)"
+
+cli: $(TARGET)
+	"./$(TARGET)" --cli
 
 test: $(TARGET)
-	$(RUN_CMD) --test
+	"./$(TARGET)" --test
 
 bench: $(TARGET)
-	$(RUN_CMD) --bench
+	"./$(TARGET)" --bench
 
 plot:
-	python scripts/plot_benchmarks.py
+	py scripts/plot_benchmarks.py
 
 clean:
-ifeq ($(OS),Windows_NT)
-	-if exist $(TARGET) del /Q /F $(TARGET)
-	-if exist src\*.o del /Q /F src\*.o
-else
-	rm -f $(TARGET) src/*.o
-endif
+	powershell -NoProfile -Command "Remove-Item -Force -ErrorAction SilentlyContinue src/*.o, src/*.d, third_party/imgui/*.o, $(TARGET)"
+
+.PHONY: all run cli test bench plot clean

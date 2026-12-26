@@ -117,7 +117,7 @@ public:
         return hubNames.size();
     }
 
-    // --- Управление маршрутами (SparseMatrix) ---
+
 
     void setRouteLoad(size_t fromId, size_t toId, double loadPercent) {
         validateLoad(loadPercent);
@@ -163,7 +163,7 @@ public:
         return routeLoads.get(getHubId(fromName), getHubId(toName));
     }
 
-    // --- Управление нагрузкой узлов и срезами (SparseVector) ---
+    // (SparseVector) 
 
     void setHubLoad(size_t hubId, double load) {
         validateLoad(load);
@@ -202,7 +202,7 @@ public:
         return hubLoads.dotProduct(weights);
     }
 
-    // --- Прикладная аналитика на базе map / where / reduce / add / transpose ---
+    // Прикладная аналитика на базе map / where / reduce / add / transpose 
 
     SparseMatrix<double> getOverloadedRoutes(double thresholdPercent) const {
         validateLoad(thresholdPercent);
